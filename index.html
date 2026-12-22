@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="theme-color" content="#ef561f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Shiftly · Time clock</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f8f8f6;--card:white;--ink:#20232b;--sub:#676971;--line:#e6e5e1;--accent:#ef561f;--hero:#ffefdc;--green:#15775d;color-scheme:light}
+.dark{--bg:#15171d;--card:#20232b;--ink:#faf7f3;--sub:#b6bac6;--line:#353943;--hero:#292634;--green:#73dab6;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;margin:0;font-variant-numeric:tabular-nums}
+main{width:min(1080px,92%);margin:auto;padding-bottom:44px}
+header,.row,button,.brand,.label,.actions{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}
+header{height:92px}
+.brand{font-size:26px;letter-spacing:-1.3px;font-weight:800;gap:9px}
+button,input,select{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;font-weight:600;border-radius:11px;padding:0 15px;height:41px;justify-content:center;gap:8px;transition:.15s}
+button:hover{filter:brightness(.94);transform:translateY(-1px)}
+button.icon{width:41px;padding:0}
+svg{display:block;flex:none}
+.hero{position:relative;isolation:isolate;border-radius:24px;background:var(--hero);overflow:hidden;padding:34px 40px}
+#scene{position:absolute;right:0;bottom:0;width:76%;height:100%;z-index:-1;mask-image:linear-gradient(90deg,transparent,rgba(0,0,0,.12) 15%,#000 40%)}
+.status{font-size:14px;font-weight:600;color:var(--sub);display:flex;align-items:center;gap:15px}
+#state{display:flex;align-items:center;gap:8px;color:var(--ink);background:#ffffffa8;border-radius:30px;padding:6px 12px;font-size:13px}
+.dark #state{background:#15171d99}
+#state:before{content:'';width:8px;height:8px;border-radius:50%;background:#989898}
+.running #state:before{background:#22aa7e;box-shadow:0 0 0 3px #22aa7e22}
+#timer{font-size:clamp(64px,7.5vw,92px);line-height:1.16;letter-spacing:-.059em;font-weight:650;margin:10px 0 20px}
+#toggle{background:var(--accent);color:white;border:0;height:57px;font-size:18px;border-radius:15px;min-width:206px;box-shadow:0 5px 12px #b0471826;gap:12px}
+.running #toggle{background:#292c38}
+.dark.running #toggle{background:#aa4236}
+.note,small,p{color:var(--sub);font-size:14px}
+.note{margin-top:16px;gap:7px;font-size:13px}
+h2{font-size:22px;letter-spacing:-.75px;margin:0}
+.section{margin:29px 0 15px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card,article{border:1px solid var(--line);border-radius:19px;background:var(--card);box-shadow:0 2px 4px #28211504}
+.card{padding:21px 23px}
+.label{font-weight:600;font-size:16px;letter-spacing:-.3px}
+.badge,.emptyIcon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#ffeadd;color:#e4551d}
+.card:nth-child(2) .badge{background:#eae7ff;color:#7252c8}
+.card:last-child .badge{background:#daf4ec;color:#118261}
+.hours{font-weight:650;letter-spacing:-1.6px;font-size:38px;margin:10px 0 12px;border-bottom:1px solid var(--line);padding-bottom:11px}
+.hours span{font-size:16px;letter-spacing:0;font-weight:500;color:var(--sub)}
+.metric{font-size:14px;color:var(--sub);margin-top:8px}
+.metric b{color:var(--ink);font-size:15px;font-weight:600}
+.metric:last-child b{color:var(--green)}
+article{overflow:hidden}
+.table{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:left;font-size:14px}
+th,td{padding:14px 20px;border-bottom:1px solid var(--line)}
+th{color:var(--sub);font-weight:500;background:color-mix(in srgb,var(--card) 65%,var(--bg));font-size:13px}
+td:last-child,th:last-child{text-align:right}
+td button{display:inline-flex;width:34px;height:34px;padding:0;margin-left:5px}
+#empty{text-align:center;padding:32px 8px}
+.emptyIcon{margin:0 auto 10px;background:var(--bg);color:var(--sub);width:46px;height:46px;border-radius:15px}
+p{margin:5px 0 12px}
+dialog{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:20px;padding:23px;width:min(460px,94vw)}
+dialog::backdrop{background:#16132277;backdrop-filter:blur(4px)}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0;min-width:0}
+input,select{display:block;width:100%;margin-top:6px;border:1px solid var(--line);background:var(--bg);padding:10px;border-radius:9px;min-width:0;font-weight:400}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.primary{background:var(--accent);color:white;border:0}
+form>.primary{width:100%;margin-top:16px;height:46px}
+#error,.danger{color:#d44332}
+a{color:inherit}
+[hidden]{display:none!important}
+@media(max-width:850px){.cards{gap:10px}.card{padding:16px}.hero{padding:28px}#scene{width:66%}.metric{font-size:13px}.section small{font-size:12px}}
+@media(max-width:720px){
+header{height:74px}.brand{font-size:23px}.hero{padding:22px 20px 146px;border-radius:19px}
+#scene{width:100%;height:170px;mask-image:linear-gradient(transparent,#000 27%)}
+#timer{font-size:clamp(46px,15vw,74px);margin:12px 0}.status{font-size:12px;gap:9px}
+#toggle{min-width:156px;height:49px;font-size:16px}.note{font-size:12px;margin-top:11px;color:var(--ink)}
+h2{font-size:19px}.section{margin:22px 0 12px;flex-wrap:wrap;gap:7px}.cards{grid-template-columns:1fr}
+.card{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px}
+.hours{margin:0;padding:0;border:0;font-size:27px;letter-spacing:-1px}.hours span{font-size:13px}
+.metric{grid-column:1/-1;margin-top:6px}.label{font-size:15px;gap:7px}.badge{width:30px;height:30px}
+.actions{gap:6px}button{font-size:13px;padding:0 10px;gap:5px}
+thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr;padding:14px;gap:7px;border-bottom:1px solid var(--line);align-items:center}
+td{padding:0;border:0}td:first-child{font-weight:bold}td:last-child{grid-area:1/2}td:not(:first-child,:last-child):before{content:attr(data-label) ' ';color:var(--sub);font-size:12px}
+}
+</style>
+<main>
+<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#f35b25"/><path d="M18 8a10 10 0 1 1-9.7 12.5M18 13v5l4 2M4 15h7M7 10h5" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>Shiftly</div>
+<div class="actions"><button id="theme" class="icon" aria-label="Toggle dark mode"></button><button id="settings" data-icon="gear">Settings</button></div></header>
+<section class="hero">
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="status"><span id="state"></span><span id="date"></span></div>
+<div id="timer" role="timer">00:00:00</div>
+<button id="toggle"></button>
+<div class="label note" data-icon="coffee">30 min unpaid break auto-deducted</div>
+</section>
+<div class="row section"><h2>Pay overview</h2><small id="period"></small></div>
+<section class="cards" id="cards"></section>
+<div class="row section"><h2>Shift history</h2><div class="actions"><button id="add" data-icon="plus">Add shift</button><button id="export" data-icon="download">Export to CSV</button></div></div>
+<article><div class="table"><table><thead><tr><th>Date</th><th>Clock in</th><th>Clock out</th><th>Paid hours</th><th>Gross pay</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="empty"><div class="emptyIcon" data-icon="history"></div><strong>No shifts yet</strong><p>Clock in or add a shift to get started.</p></div></article>
+<p style="margin-top:16px;font-size:13px">Take-home pay is approximate. Estimates use 2026 federal and California withholding for a single filer with no dependents.</p>
+</main>
+<dialog id="prefs"><form id="config">
+<div class="row"><h2>Settings</h2><button type="button" class="icon close" aria-label="Close" data-icon="close"></button></div>
+<label>Hourly rate ($)<input id="rate" type="number" required min="0" step=".01"></label>
+<p>Applies to new shifts. Edit a saved shift to change its rate.</p>
+<label>Pay schedule<select id="cycle"><option value="14">Every two weeks</option><option value="7">Weekly</option><option value="half">Twice monthly (1st and 16th)</option><option value="month">Monthly</option></select></label>
+<label id="anchorLabel">Start of any pay period<input id="anchor" required type="date"></label>
+<h3>2026 tax estimates</h3>
+<p>Single, one job, no dependents, one California personal allowance. Leave income tax fields blank for progressive withholding or enter a flat percentage.</p>
+<div class="grid" id="taxFields"></div>
+<details><summary>How estimates work</summary><p>Pay earned so far in each period is annualized. Its effective tax rate applies to that period’s hours, including the running shift. Partial periods can underestimate withholding. Social Security uses a $184,500 annualized cap and additional Medicare applies above $200,000. Straight-time wages only.</p>
+<p>Weeks start Monday. All hours count toward the local start date of each shift. The timer shows elapsed time before the break.</p>
+<p><a target="_blank" rel="noopener" href="https://www.irs.gov/pub/irs-prior/p15t--2026.pdf">IRS Publication 15-T</a> · <a target="_blank" rel="noopener" href="https://edd.ca.gov/siteassets/files/pdf_pub_ctr/26methb.pdf">CA EDD Method B</a></p></details>
+<button class="primary">Save settings</button></form></dialog>
+<dialog id="editor"><form id="shiftForm">
+<div class="row"><h2 id="editTitle"></h2><button class="icon close" type="button" aria-label="Close" data-icon="close"></button></div>
+<label>Clock in<input id="start" type="datetime-local" required step="1"></label>
+<label>Clock out<input id="end" type="datetime-local" required step="1"></label>
+<label>Hourly rate ($)<input id="wage" type="number" required min="0" step=".01"></label>
+<p id="error" role="alert"></p><button class="primary">Save shift</button></form></dialog>
+<script>
+const $=id=>document.getElementById(id)
+const paths={
+ gear:'M10 3h4l.7 2.5 2 .9 2.4-1.1 2 3.5-2 1.7v3l2 1.7-2 3.5-2.4-1.1-2 .9L14 21h-4l-.7-2.5-2-.9-2.4 1.1-2-3.5 2-1.7v-3l-2-1.7 2-3.5 2.4 1.1 2-.9z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ moon:'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
+ sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+ coffee:'M3 9h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 10h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2',
+ clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+ calendar:'M3 6q0-2 2-2h14q2 0 2 2v13q0 2-2 2H5q-2 0-2-2zM7 2v5m10-5v5M3 10h18M7 14h2m3 0h2m-7 3h2',
+ wallet:'M20 8H6a2 2 0 0 1 0-4h12v4M4 6v12q0 2 2 2h14V8M21 12h-5v4h5z',
+ plus:'M12 5v14M5 12h14',download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+ close:'M6 6l12 12M6 18 18 6',edit:'M4 16 16 4q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4',
+ trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+ history:'M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l4 2',
+ play:'M7 5Q7 3 9 4L20 11Q21 12 20 13L9 20Q7 21 7 19Z',stop:'M5 5h14v14H5Z'
+}
+function icon(k,size=18){return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+(['play','stop'].includes(k)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
+document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)))
+// A layered landscape drawn locally, including the night palette.
+function landscape(night){
+ const canvas=$('scene'), c=canvas.getContext('2d')
+ canvas.width=1640;canvas.height=640;c.scale(2,2)
+ let seed=42
+ const rnd=()=> (seed=seed*16807%2147483647)/2147483647
+ function poly(points,color){
+  c.fillStyle=color;c.beginPath();points.forEach(([x,y])=>c.lineTo(x,y));c.fill()
+ }
+ function circle(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+ const sky=c.createLinearGradient(0,0,0,260)
+ sky.addColorStop(0,night?'#282437':'#ffecda');sky.addColorStop(1,night?'#97667a':'#ffcc91')
+ c.fillStyle=sky;c.fillRect(0,0,820,320)
+ if(night)for(let i=0;i<95;i++)circle(rnd()*820,rnd()*160,rnd(), '#fff9')
+ for(let i=3;i>0;i--)circle(579,129,62+i*23,night?'#ffedd408':'#ffeab432')
+ circle(579,129,62,night?'#fff0cd':'#fff8d6')
+ for(const [x,y,w] of [[370,98,143],[599,115,149],[682,63,108],[279,139,180],[480,145,140]]){
+  poly([[x,y],[x+w*.22,y-3],[x+w*.39,y-4],[x+w*.52,y-9],[x+w*.6,y-8],[x+w*.76,y-3],[x+w,y]],night?'#fcddee22':'#fff4dcaa')
+ }
+ const colors=night?['#896178','#704d68','#554260','#383451','#21243e','#181c30']:['#ffbe82','#ffa365','#f38149','#da5c34','#a23f29','#692b26']
+ function pine(x,y,h,color){
+  poly([[x-h*.015,y],[x,y-h],[x+h*.02,y]],color)
+  for(let i=0;i<10;i++){
+   const top=y-h+i*h*.076,w=h*(.044+i*.014)
+   let p=[[x,top]]
+   for(let side of [-1,1]){
+    for(let j=1;j<=6;j++)p.push([x+side*w*j/6*(.65+.45*rnd()),top+h*(.033*j+rnd()*.045)])
+    p.push([x,top+h*.175])
+   }
+   poly(p,color)
+  }
+ }
+ function ridge(layer,points,trees=0){
+  const color=colors[layer],p=[],height=[]
+  let noise=0
+  for(let i=1;i<points.length;i++){
+   let [x,y]=points[i-1],[u,v]=points[i]
+   for(let a=x;a<u;a++){
+    noise=noise*.9+(rnd()-.5)*2
+    let b=y+(v-y)*(a-x)/(u-x)+noise
+    p.push([a,b]);height[a]=b
+    if(trees&&rnd()<.46)pine(a,b+3,4+rnd()*trees,color)
+   }
+  }
+  poly([...p,[820,320],[0,320]],color)
+  return height
+ }
+ ridge(0,[[0,200],[280,154],[348,169],[407,141],[432,148],[476,126],[524,157],[559,151],[610,169],[759,91],[820,119]])
+ ridge(1,[[0,225],[300,174],[374,191],[450,162],[532,199],[595,165],[625,171],[727,123],[744,130],[820,95]])
+ ridge(2,[[0,260],[285,195],[352,209],[413,189],[490,213],[559,224],[718,155],[820,154]],5)
+ ridge(3,[[0,258],[172,245],[283,219],[330,221],[460,249],[534,235],[610,213],[730,193],[820,164]],9)
+ ridge(4,[[0,289],[117,274],[207,258],[267,251],[326,253],[422,282],[533,268],[648,222],[820,197]],16)
+ const h=ridge(5,[[0,309],[155,306],[238,286],[328,302],[387,316],[477,328],[555,298],[624,276],[694,242],[820,210]],22)
+ for(const x of [573,602,626,658,681,701,721,747,769,785,811])pine(x,h[x]+10,(x-510)*(.23+rnd()*.36),colors[5])
+ pine(776,250,188,colors[5]);pine(733,261,135,colors[5])
+ for(const [x,y,s] of [[458,73,1],[428,88,.68],[494,57,.63],[506,89,.46],[394,70,.48]]){
+  c.strokeStyle=night?'#fff1da':'#833c2a';c.lineWidth=2*s;c.beginPath();c.moveTo(x-12*s,y-4*s);c.quadraticCurveTo(x-4*s,y-4*s,x,y+3*s);c.quadraticCurveTo(x+3*s,y-5*s,x+11*s,y-7*s);c.stroke()
+ }
+ const pixels=c.getImageData(0,0,1640,640)
+ for(let i=0;i<pixels.data.length;i+=4){let n=(rnd()-.5)*12;for(let j=0;j<3;j++)pixels.data[i+j]+=n}
+ c.putImageData(pixels,0,0)
+}
+const pad=n=>String(n).padStart(2,'0')
+function local(t){
+ const d=new Date(t)
+ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+[d.getHours(),d.getMinutes(),d.getSeconds()].map(pad).join(':')
+}
+const day=t=>Date.parse(local(t).slice(0,10))/86400000
+const pretty=(t,options)=>new Date(t).toLocaleDateString('en-US',options)
+const short=d=>pretty(d*86400000,{month:'short',day:'numeric',timeZone:'UTC'})
+const time=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})
+const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
+const monday=d=>d-new Date(d*86400000).getUTCDay()+1-(new Date(d*86400000).getUTCDay()===0?7:0)
+const now=()=>Math.floor(Date.now()/1000)*1000
+const key='shiftly-v1'
+let data={rate:19,cycle:'14',anchor:'2026-01-05',ss:6.2,med:1.45,sdi:1.3,extra:.9,fed:'',ca:'',shifts:[],active:null,dark:matchMedia('(prefers-color-scheme:dark)').matches}
+let blocked=false
+try{Object.assign(data,JSON.parse(localStorage.getItem(key)))}catch{blocked=true}
+function save(){
+ try{if(blocked)throw Error();localStorage.setItem(key,JSON.stringify(data))}
+ catch{alert('Browser storage unavailable. Changes are only in memory. Export completed shifts before leaving.')}
+ render()
+}
+function theme(){
+ document.body.classList.toggle('dark',data.dark)
+ $('theme').innerHTML=icon(data.dark?'sun':'moon',20)
+ $('theme').setAttribute('aria-label',data.dark?'Use light mode':'Use dark mode')
+ landscape(data.dark)
+}
+$('theme').onclick=()=>{data.dark=!data.dark;theme();save()}
+window.addEventListener('storage',event=>{
+ if(event.key===key&&event.newValue){
+  data=JSON.parse(event.newValue)
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close())
+  theme();render()
+ }
+})
+function period(d){
+ const date=new Date(d*86400000),y=date.getUTCFullYear(),m=date.getUTCMonth()
+ if(['month','half'].includes(data.cycle)){
+  const first=Date.UTC(y,m,1)/86400000,next=Date.UTC(y,m+1,1)/86400000
+  if(data.cycle==='month')return [first,next,12]
+  return d<first+15?[first,first+15,24]:[first+15,next,24]
+ }
+ const span=Number(data.cycle),base=Date.parse(data.anchor)/86400000
+ const from=base+Math.floor((d-base)/span)*span
+ return [from,from+span,span===7?52:26]
+}
+// Annual percentage method, 2026 single W-4 and CA Method B.
+function progressive(value,starts,rates){
+ return starts.reduce((sum,start,i)=>sum+Math.max(0,Math.min(value,starts[i+1]??Infinity)-start)*rates[i]/100,0)
+}
+function netRatio(gross,count){
+ const annual=gross*count
+ if(!annual)return 1
+ const federal=data.fed===''?progressive(annual-8600,[7500,19900,57900,113200,209275,263725,648100],[10,12,22,24,32,35,37]):annual*data.fed/100
+ const state=data.ca!==''?annual*data.ca/100:annual<=18896?0:Math.max(0,progressive(annual-5706,[0,11079,26264,41452,57542,72724,371479,445771,742953,1000000],[1.1,2.2,4.4,6.6,8.8,10.23,11.33,12.43,13.53,14.63])-168.30)
+ const payroll=(Math.min(annual,184500)*data.ss+annual*(data.med+data.sdi)+Math.max(0,annual-200000)*data.extra)/100
+ return Math.max(0,1-(payroll+state+federal)/annual)
+}
+function calc(s,t){
+ const hours=Math.max(0,((s.end??t)-s.start)/3600000-.5)
+ return {hours,gross:hours*s.rate,d:day(s.start)}
+}
+$('cards').innerHTML=['Today','This week','This pay period'].map((title,i)=>'<div class="card"><div class="label"><span class="badge">'+icon(['clock','calendar','wallet'][i],20)+'</span>'+title+'</div><div class="hours"></div><div class="row metric">Gross pay<b></b></div><div class="row metric">Est. take-home<b></b></div></div>').join('')
+let cachedDay,history
+function update(){
+ const t=now(),d=day(t),a=data.active
+ if(cachedDay!==d){
+  cachedDay=d
+  $('date').textContent=pretty(t,{weekday:'long',month:'short',day:'numeric'})
+  const [start,end]=period(d)
+  $('period').textContent='Pay period · '+short(start)+' – '+short(end-1)
+ }
+ const seconds=a?Math.max(0,(t-a.start)/1000):0
+ $('timer').textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(pad).join(':')
+ const entries=a?[...history,calc(a,t)]:history
+ const totals=new Map()
+ for(const s of entries){
+  const [from]=period(s.d)
+  totals.set(from,(totals.get(from)||0)+s.gross)
+ }
+ const week=monday(d),[from,to]=period(d)
+ const sums=[[0,0,0],[0,0,0],[0,0,0]]
+ for(const s of entries){
+  const [start,,count]=period(s.d)
+  const net=s.gross*netRatio(totals.get(start),count)
+  ;[s.d===d,s.d>=week&&s.d<week+7,s.d>=from&&s.d<to].forEach((yes,i)=>{
+   if(yes){sums[i][0]+=s.hours;sums[i][1]+=s.gross;sums[i][2]+=net}
+  })
+ }
+ document.querySelectorAll('.card').forEach((card,i)=>{
+  const [h,g,n]=sums[i]
+  card.querySelector('.hours').innerHTML=h.toFixed(2)+' <span>hrs</span>'
+  card.querySelectorAll('b').forEach((b,j)=>b.textContent=money(j?n:g))
+ })
+}
+function render(){
+ const a=data.active
+ document.body.classList.toggle('running',!!a)
+ $('state').textContent=a?'Clocked in':'Clocked out'
+ $('date').title=a?'Started '+new Date(a.start).toLocaleString():''
+ $('toggle').innerHTML=icon(a?'stop':'play',21)+(a?'Clock Out':'Clock In')
+ data.shifts.sort((a,b)=>b.start-a.start)
+ history=data.shifts.map(s=>calc(s))
+ $('empty').hidden=!!history.length
+ $('rows').innerHTML=data.shifts.map((s,i)=>{
+  const {hours,gross,d}=history[i]
+  const delta=day(s.end)-d
+  return '<tr><td>'+pretty(s.start,{month:'short',day:'numeric',year:'numeric'})+'</td><td data-label="In">'+time(s.start)+'</td><td data-label="Out">'+time(s.end)+(delta?' (+'+delta+'d)':'')+'</td><td data-label="Paid">'+hours.toFixed(2)+' hrs</td><td data-label="Gross">'+money(gross)+'</td><td><button aria-label="Edit shift" data-edit="'+i+'">'+icon('edit',16)+'</button><button class="danger" aria-label="Delete shift" data-delete="'+i+'">'+icon('trash',16)+'</button></td></tr>'
+ }).join('')
+ cachedDay=null;update()
+}
+$('toggle').onclick=()=>{
+ const t=now()
+ if(data.active){
+  if(t<data.active.start)return alert('Check your device clock. The shift starts in the future.')
+  data.shifts.push({...data.active,end:t});data.active=null
+ }else data.active={start:t,rate:data.rate}
+ save()
+}
+const taxes={fed:'Federal income',ca:'CA income',ss:'Social Security',med:'Medicare',sdi:'CA SDI',extra:'Additional Medicare'}
+$('taxFields').innerHTML=Object.entries(taxes).map(([id,title])=>'<label>'+title+' (%)<input id="'+id+'" type="number" min="0" max="100" step="any" '+(['fed','ca'].includes(id)?'placeholder="Auto"':'required')+'></label>').join('')
+$('cycle').onchange=()=>{$('anchorLabel').hidden=$('anchor').disabled=isNaN(Number($('cycle').value))}
+const fields=['rate','cycle','anchor',...Object.keys(taxes)]
+$('settings').onclick=()=>{
+ fields.forEach(k=>$(k).value=data[k]);$('cycle').onchange();$('prefs').showModal()
+}
+$('config').onsubmit=e=>{
+ e.preventDefault()
+ fields.forEach(k=>{const v=$(k).value;data[k]=['cycle','anchor'].includes(k)||v===''?v:Number(v)})
+ $('prefs').close();save()
+}
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close())
+let editing
+function edit(i){
+ editing=i
+ const s=data.shifts[i]||{start:now()-8*3600000,end:now(),rate:data.rate}
+ $('editTitle').textContent=i<0?'Add shift':'Edit shift'
+ $('start').value=local(s.start);$('end').value=local(s.end);$('wage').value=s.rate
+ $('error').textContent='';$('editor').showModal()
+}
+$('add').onclick=()=>edit(-1)
+$('rows').onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ if(b.dataset.edit!=null)edit(+b.dataset.edit)
+ else if(confirm('Delete this shift permanently?')){data.shifts.splice(+b.dataset.delete,1);save()}
+}
+$('shiftForm').onsubmit=e=>{
+ e.preventDefault()
+ const start=Date.parse($('start').value),end=Date.parse($('end').value)
+ let message=''
+ if(!(end>start))message='Clock out must be after clock in.'
+ else if(end>Date.now())message='Clock out cannot be in the future.'
+ else if(data.shifts.some((s,i)=>i!==editing&&start<s.end&&end>s.start)||(data.active&&end>data.active.start))message='These times overlap another shift.'
+ if(message){$('error').textContent=message;return}
+ data.shifts[editing<0?data.shifts.length:editing]={start,end,rate:Number($('wage').value)}
+ $('editor').close();save()
+}
+$('export').onclick=()=>{
+ const lines=['Date,Clock in,Clock out date,Clock out,Hourly rate,Break minutes,Paid hours,Gross pay']
+ data.shifts.forEach((s,i)=>{
+  const {hours,gross}=history[i]
+  lines.push([...local(s.start).split('T'),...local(s.end).split('T'),s.rate.toFixed(2),Math.min(30,(s.end-s.start)/60000).toFixed(2),hours.toFixed(4),gross.toFixed(2)].join(','))
+ })
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv;charset=utf-8'}))
+ a.download='shifts-'+local(now()).slice(0,10)+'.csv';a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+theme();render()
+setInterval(()=>{if(data.active||cachedDay!==day(Date.now()))update()},1000)
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)
+</script>
+</html>
